@@ -1,16 +1,24 @@
 packages:
-  "framer-motion": "For fluid UI animations, layout transitions, and interactive elements"
-  "date-fns": "For formatting dates in the roadmap and planner"
-  "canvas-confetti": "For celebration effects when completing a quiz or roadmap"
-  "@types/canvas-confetti": "Types for canvas-confetti"
-  "clsx": "For conditional class names"
-  "tailwind-merge": "For merging tailwind classes safely"
+  "framer-motion": "Animations for page transitions and micro-interactions"
+  "recharts": "Analytics charts for the dashboard and weekly analytics"
+  "date-fns": "Date formatting and manipulation for tasks and habit streaks"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes safely"
+  "@radix-ui/react-dialog": "Accessible modal dialogs for forms"
+  "@radix-ui/react-slot": "Required for reusable UI components like Button"
+  "@radix-ui/react-progress": "Accessible progress bars"
+  "@radix-ui/react-tabs": "Accessible tab components"
+  "@radix-ui/react-popover": "Accessible popovers for pickers and menus"
 
 images:
+  - path: "artifacts/todo-app/public/images/header-bg.png"
+    description: "Soft, warm, abstract minimalist gradient background with peach and cream tones, subtle grain texture, highly aesthetic and professional"
+    aspect_ratio: "16:9"
   - path: "artifacts/todo-app/public/images/roadmap-bg.png"
-    description: "A calming, minimal abstract gradient mesh in warm cream, soft terracotta, and muted beige. Evokes a sense of learning, clarity, and personal growth. No text."
+    description: "Dark mode aesthetic abstract topographical map lines, subtle gold and amber glowing accents on deep charcoal background"
     aspect_ratio: "16:9"
 
 notes:
   - Using generated React Query hooks from @workspace/api-client-react
-  - Wrapping generated hooks to handle TanStack Query cache invalidation cleanly
+  - Assuming standard Replit AI integration for quiz generation endpoint
+  - All dates are passed in YYYY-MM-DD format as expected by API

@@ -1,8 +1,8 @@
 import { format } from "date-fns";
 import { Sun, Moon, CheckCircle2, Clock } from "lucide-react";
 import { useAttendance, useRecordAttendance } from "@/hooks/use-attendance";
-import { getTodayFormatted, cn } from "@/lib/utils";
-import { Button } from "@/components/ui/Button";
+import { getTodayStr, cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export function AttendanceTracker() {
   const { data: records = [], isLoading } = useAttendance();
@@ -15,7 +15,7 @@ export function AttendanceTracker() {
     recordAttendance({
       data: {
         slot,
-        date: getTodayFormatted(),
+        date: getTodayStr(),
         note: `Checked in for slot ${slot}`
       }
     });

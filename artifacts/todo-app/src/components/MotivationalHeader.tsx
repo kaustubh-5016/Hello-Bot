@@ -1,56 +1,33 @@
-import { format } from "date-fns";
-import { useMotivation } from "@/hooks/use-motivation";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Sparkles } from "lucide-react";
+import React from "react"
+import { useGetMotivation } from "@workspace/api-client-react"
+import { Sparkles } from "lucide-react"
 
 export function MotivationalHeader() {
-  const { data: motivation, isLoading } = useMotivation();
-  const today = new Date();
+  const { data: quote, isLoading } = useGetMotivation()
+
+  if (isLoading || !quote) {
+    return <div className="h-32 animate-pulse bg-secondary/50 rounded-3xl" />
+  }
 
   return (
-    <div className="relative w-full overflow-hidden bg-secondary/30 pt-12 pb-24 sm:pt-16 sm:pb-32">
-      {/* Background Image & Overlay */}
-      <div className="absolute inset-0 z-0">
-        <img 
-          src={`${import.meta.env.BASE_URL}images/header-bg.png`} 
-          alt="Calming gradient background" 
-          className="w-full h-full object-cover opacity-60 mix-blend-multiply"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/0 via-background/40 to-background z-10" />
-      </div>
-
-      <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="inline-flex items-center justify-center space-x-2 px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border border-white shadow-sm text-sm font-medium text-primary mb-2">
-          <Sparkles className="w-4 h-4" />
-          <span>{format(today, "EEEE, MMMM do")}</span>
+    <div className="relative overflow-hidden rounded-3xl p-8 md:p-12 text-center glass-panel subtle-shadow mb-8">
+      <img 
+        src={`${import.meta.env.BASE_URL}images/header-bg.png`} 
+        alt="" 
+        className="absolute inset-0 w-full h-full object-cover opacity-20 dark:opacity-10 mix-blend-overlay pointer-events-none"
+      />
+      <div className="relative z-10 max-w-3xl mx-auto">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-background/80 backdrop-blur-md text-xs font-semibold text-primary mb-6 shadow-sm border border-white/20">
+          <Sparkles className="h-3 w-3" />
+          {new Date(quote.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </div>
-
-        {isLoading ? (
-          <div className="space-y-3 flex flex-col items-center">
-            <Skeleton className="h-8 w-3/4 max-w-xl rounded-lg bg-white/40" />
-            <Skeleton className="h-8 w-1/2 max-w-md rounded-lg bg-white/40" />
-            <Skeleton className="h-4 w-24 rounded-full mt-4 bg-white/40" />
-          </div>
-        ) : motivation ? (
-          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-foreground max-w-3xl mx-auto leading-tight">
-              "{motivation.quote}"
-            </h1>
-            <p className="font-sans text-muted-foreground font-medium tracking-wide uppercase text-sm">
-              — {motivation.author}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-             <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl text-foreground max-w-3xl mx-auto leading-tight">
-              "Every moment is a fresh beginning."
-            </h1>
-            <p className="font-sans text-muted-foreground font-medium tracking-wide uppercase text-sm">
-              — T.S. Eliot
-            </p>
-          </div>
-        )}
+        <h2 className="font-serif text-3xl md:text-5xl font-medium leading-tight text-foreground mb-6">
+          "{quote.quote}"
+        </h2>
+        <p className="text-sm tracking-widest uppercase text-muted-foreground font-semibold">
+          — {quote.author}
+        </p>
       </div>
     </div>
-  );
+  )
 }

@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.1.0
-  description: API specification for Daily Planner
+  version: 0.2.0
+  description: API specification for Daily Planner Pro
 servers:
   - url: /api
     description: Base API path
@@ -17,13 +17,18 @@ tags:
     description: Motivational quote operations
   - name: roadmaps
     description: Skill learning roadmap operations
+  - name: leetcode
+    description: LeetCode daily tracker
+  - name: habits
+    description: Habit tracker
+  - name: analytics
+    description: Analytics and stats
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -36,14 +41,23 @@ paths:
     get:
       operationId: getTasks
       tags: [tasks]
-      summary: Get all tasks for today
+      summary: Get tasks
       parameters:
         - name: date
           in: query
           required: false
           schema:
             type: string
-            description: Date in YYYY-MM-DD format (defaults to today)
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: List of tasks
@@ -113,14 +127,13 @@ paths:
     get:
       operationId: getAttendance
       tags: [attendance]
-      summary: Get attendance records for today
+      summary: Get attendance records
       parameters:
         - name: date
           in: query
           required: false
           schema:
             type: string
-            description: Date in YYYY-MM-DD format (defaults to today)
       responses:
         "200":
           description: Attendance records
@@ -147,6 +160,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Attendance"
+
+  /motivation:
+    get:
+      operationId: getMotivation
+      tags: [motivation]
+      summary: Get a daily motivational quote
+      responses:
+        "200":
+          description: A motivational quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MotivationalQuote"
 
   /roadmaps:
     get:
@@ -328,18 +354,168 @@ paths:
               schema:
                 $ref: "#/components/schemas/QuizAttempt"
 
-  /motivation:
+  /leetcode:
     get:
-      operationId: getMotivation
-      tags: [motivation]
-      summary: Get a daily motivational quote
+      operationId: getLeetcode
+      tags: [leetcode]
+      summary: Get LeetCode entry for a date
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
-          description: A motivational quote
+          description: LeetCode entry (or null if none)
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MotivationalQuote"
+                $ref: "#/components/schemas/LeetcodeDay"
+    post:
+      operationId: saveLeetcode
+      tags: [leetcode]
+      summary: Create or update today's LeetCode entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveLeetcodeInput"
+      responses:
+        "200":
+          description: LeetCode entry saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeetcodeDay"
+
+  /leetcode/streak:
+    get:
+      operationId: getLeetcodeStreak
+      tags: [leetcode]
+      summary: Get current LeetCode streak info
+      responses:
+        "200":
+          description: Streak info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeetcodeStreak"
+
+  /habits:
+    get:
+      operationId: getHabits
+      tags: [habits]
+      summary: Get all habits with today's completion status
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Habits with completion
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HabitWithStatus"
+    post:
+      operationId: createHabit
+      tags: [habits]
+      summary: Create a new habit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHabitInput"
+      responses:
+        "201":
+          description: Habit created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitWithStatus"
+
+  /habits/{id}:
+    patch:
+      operationId: updateHabit
+      tags: [habits]
+      summary: Update a habit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHabitInput"
+      responses:
+        "200":
+          description: Habit updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitWithStatus"
+    delete:
+      operationId: deleteHabit
+      tags: [habits]
+      summary: Delete a habit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Habit deleted
+
+  /habits/{id}/complete:
+    post:
+      operationId: toggleHabitComplete
+      tags: [habits]
+      summary: Toggle habit completion for a date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToggleHabitInput"
+      responses:
+        "200":
+          description: Habit toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitWithStatus"
+
+  /analytics/weekly:
+    get:
+      operationId: getWeeklyAnalytics
+      tags: [analytics]
+      summary: Get weekly analytics summary
+      responses:
+        "200":
+          description: Weekly analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyAnalytics"
 
 components:
   schemas:
@@ -348,8 +524,7 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     Task:
       type: object
@@ -365,6 +540,22 @@ components:
         priority:
           type: string
           enum: [low, medium, high]
+        category:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        deadline:
+          type: ["string", "null"]
+        isPinned:
+          type: boolean
+        isFrogTask:
+          type: boolean
+        isMIT:
+          type: boolean
+        notes:
+          type: ["string", "null"]
         createdAt:
           type: string
       required:
@@ -373,6 +564,11 @@ components:
         - completed
         - date
         - priority
+        - category
+        - tags
+        - isPinned
+        - isFrogTask
+        - isMIT
         - createdAt
 
     CreateTaskInput:
@@ -385,6 +581,22 @@ components:
         priority:
           type: string
           enum: [low, medium, high]
+        category:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        deadline:
+          type: string
+        isPinned:
+          type: boolean
+        isFrogTask:
+          type: boolean
+        isMIT:
+          type: boolean
+        notes:
+          type: string
       required:
         - title
 
@@ -398,6 +610,22 @@ components:
         priority:
           type: string
           enum: [low, medium, high]
+        category:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        deadline:
+          type: string
+        isPinned:
+          type: boolean
+        isFrogTask:
+          type: boolean
+        isMIT:
+          type: boolean
+        notes:
+          type: string
 
     Attendance:
       type: object
@@ -410,7 +638,6 @@ components:
           type: string
         slot:
           type: integer
-          description: 1 or 2 (for the two daily attendance slots)
         note:
           type: string
       required:
@@ -424,7 +651,6 @@ components:
       properties:
         slot:
           type: integer
-          description: 1 or 2
         note:
           type: string
         date:
@@ -445,6 +671,206 @@ components:
         - quote
         - author
         - date
+
+    LeetcodeEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        questionName:
+          type: ["string", "null"]
+        questionLink:
+          type: ["string", "null"]
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        solved:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - date
+        - difficulty
+        - solved
+        - createdAt
+
+    LeetcodeDay:
+      type: object
+      properties:
+        entry:
+          oneOf:
+            - $ref: "#/components/schemas/LeetcodeEntry"
+            - type: "null"
+        streak:
+          $ref: "#/components/schemas/LeetcodeStreak"
+      required:
+        - entry
+        - streak
+
+    LeetcodeStreak:
+      type: object
+      properties:
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        lastSolvedDate:
+          type: ["string", "null"]
+      required:
+        - currentStreak
+        - longestStreak
+
+    SaveLeetcodeInput:
+      type: object
+      properties:
+        date:
+          type: string
+        questionName:
+          type: string
+        questionLink:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        solved:
+          type: boolean
+        notes:
+          type: string
+
+    HabitWithStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        active:
+          type: boolean
+        completedToday:
+          type: boolean
+        streak:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - icon
+        - color
+        - active
+        - completedToday
+        - streak
+        - createdAt
+
+    CreateHabitInput:
+      type: object
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+      required:
+        - name
+
+    UpdateHabitInput:
+      type: object
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        active:
+          type: boolean
+
+    ToggleHabitInput:
+      type: object
+      properties:
+        date:
+          type: string
+        completed:
+          type: boolean
+      required:
+        - completed
+
+    WeeklyAnalytics:
+      type: object
+      properties:
+        tasksCompleted:
+          type: integer
+        tasksPending:
+          type: integer
+        tasksByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryStat"
+        leetcodeSolvedCount:
+          type: integer
+        leetcodeStreak:
+          type: integer
+        habitCompletionRate:
+          type: number
+        topHabits:
+          type: array
+          items:
+            $ref: "#/components/schemas/HabitStat"
+        attendanceDays:
+          type: integer
+        frogTasksCompleted:
+          type: integer
+        mitCompleted:
+          type: integer
+      required:
+        - tasksCompleted
+        - tasksPending
+        - tasksByCategory
+        - leetcodeSolvedCount
+        - leetcodeStreak
+        - habitCompletionRate
+        - topHabits
+        - attendanceDays
+        - frogTasksCompleted
+        - mitCompleted
+
+    CategoryStat:
+      type: object
+      properties:
+        category:
+          type: string
+        completed:
+          type: integer
+        total:
+          type: integer
+      required:
+        - category
+        - completed
+        - total
+
+    HabitStat:
+      type: object
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
+        completedDays:
+          type: integer
+      required:
+        - name
+        - icon
+        - completedDays
 
     RoadmapStep:
       type: object

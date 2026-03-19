@@ -1,191 +1,203 @@
-import { useState } from "react";
-import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, Brain, Trash2, CheckCircle2, Circle, GraduationCap, Loader2, MapPin } from "lucide-react";
-import { format } from "date-fns";
-import { useRoadmapDetail, useUpdateStep, useRemoveRoadmap, useGenerateRoadmapSteps } from "@/hooks/use-roadmaps";
-import { cn } from "@/lib/utils";
-import { QuizModal } from "@/components/QuizModal";
+import React, { useState } from "react"
+import { useParams } from "wouter"
+import { 
+  useGetRoadmap, 
+  useGenerateRoadmap, 
+  useUpdateRoadmapStep,
+  useGetQuizQuestions,
+  useGenerateQuiz,
+  useSubmitQuizAttempt
+} from "@workspace/api-client-react"
+import { useQueryClient } from "@tanstack/react-query"
+import { getGetRoadmapQueryKey, getGetQuizQuestionsQueryKey } from "@workspace/api-client-react"
+import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
+import { QuizModal } from "@/components/QuizModal"
+import { Sparkles, CheckCircle2, Circle, BrainCircuit, ExternalLink, RefreshCw } from "lucide-react"
 
 export default function RoadmapDetail() {
-  const [, params] = useRoute("/roadmaps/:id");
-  const id = params?.id ? parseInt(params.id) : 0;
-  const [, setLocation] = useLocation();
+  const { id } = useParams()
+  const roadmapId = parseInt(id || "0", 10)
+  
+  const { data: roadmap, isLoading: isLoadingRoadmap } = useGetRoadmap(roadmapId)
+  const { data: quizQuestions = [] } = useGetQuizQuestions(roadmapId)
+  
+  const { mutate: generateSteps, isPending: isGeneratingSteps } = useGenerateRoadmap()
+  const { mutate: updateStep } = useUpdateRoadmapStep()
+  const { mutate: generateQuiz, isPending: isGeneratingQuiz } = useGenerateQuiz()
+  const { mutate: submitQuiz } = useSubmitQuizAttempt()
+  
+  const queryClient = useQueryClient()
+  const [quizOpen, setQuizOpen] = useState(false)
 
-  const { data: roadmap, isLoading } = useRoadmapDetail(id);
-  const { mutate: updateStep } = useUpdateStep();
-  const { mutateAsync: deleteRoadmap, isPending: isDeleting } = useRemoveRoadmap();
-  const { mutateAsync: generateSteps, isPending: isGenerating } = useGenerateRoadmapSteps();
+  if (isLoadingRoadmap || !roadmap) return <div className="p-8 flex justify-center"><div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" /></div>
 
-  const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const total = roadmap.steps?.length || 0
+  const completed = roadmap.steps?.filter(s => s.completed).length || 0
+  const progress = total === 0 ? 0 : Math.round((completed / total) * 100)
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background p-8 flex justify-center items-start pt-32">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      </div>
-    );
+  const handleGenerateSteps = () => {
+    generateSteps({ id: roadmapId }, {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetRoadmapQueryKey(roadmapId) })
+    })
   }
 
-  if (!roadmap) {
-    return <div className="p-8 text-center">Roadmap not found</div>;
+  const handleGenerateQuiz = () => {
+    generateQuiz({ id: roadmapId }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetQuizQuestionsQueryKey(roadmapId) })
+        setQuizOpen(true)
+      }
+    })
   }
 
-  const sortedSteps = [...(roadmap.steps || [])].sort((a, b) => a.stepOrder - b.stepOrder);
-  const totalSteps = sortedSteps.length;
-  const completedSteps = sortedSteps.filter(s => s.completed).length;
-  const progress = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+  const handleToggleStep = (stepId: number, currentStatus: boolean) => {
+    updateStep({
+      id: roadmapId,
+      stepId,
+      data: { completed: !currentStatus }
+    }, {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetRoadmapQueryKey(roadmapId) })
+    })
+  }
 
-  const handleDelete = async () => {
-    if (confirm("Are you sure you want to delete this roadmap?")) {
-      await deleteRoadmap({ id });
-      setLocation("/roadmaps");
-    }
-  };
+  const handleQuizComplete = (score: number, qTotal: number) => {
+    submitQuiz({
+      id: roadmapId,
+      data: { score, total: qTotal }
+    }, {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetRoadmapQueryKey(roadmapId) })
+    })
+  }
 
   return (
-    <div className="min-h-screen bg-background pb-32">
-      {/* Detail Header */}
-      <div className="relative w-full overflow-hidden bg-secondary/30 pt-10 pb-16">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src={`${import.meta.env.BASE_URL}images/roadmap-bg.png`} 
-            alt="Learning background" 
-            className="w-full h-full object-cover opacity-60 mix-blend-multiply"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/0 via-background/60 to-background z-10" />
-        </div>
-
-        <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link href="/roadmaps" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground mb-6 transition-colors">
-            <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Paths
-          </Link>
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 max-w-5xl mx-auto">
+      <div className="relative overflow-hidden rounded-3xl p-8 md:p-12 glass-panel subtle-shadow border-0 bg-black text-white">
+        <img 
+          src={`${import.meta.env.BASE_URL}images/roadmap-bg.png`} 
+          alt="" 
+          className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-screen pointer-events-none"
+        />
+        <div className="relative z-10">
+          <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4">{roadmap.skillName}</h1>
+          <p className="text-white/80 text-lg max-w-2xl mb-8">{roadmap.description}</p>
           
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="flex-1">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-foreground leading-tight mb-3">
-                {roadmap.skillName}
-              </h1>
-              {roadmap.description && (
-                <p className="text-lg text-muted-foreground max-w-2xl">{roadmap.description}</p>
-              )}
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 max-w-xl">
+            <div className="flex justify-between text-sm font-semibold mb-2 text-white">
+              <span>Overall Progress</span>
+              <span>{completed} / {total} Steps</span>
             </div>
-            
-            <button 
-              onClick={handleDelete}
-              disabled={isDeleting}
-              className="w-10 h-10 rounded-full bg-white/50 backdrop-blur-sm border border-white/50 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all self-start md:self-auto shrink-0"
-              title="Delete roadmap"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            <Progress value={progress} className="h-3 bg-white/20 [&>div]:bg-white" />
           </div>
         </div>
       </div>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-30">
-        
-        {/* Progress & Actions Card */}
-        <div className="glass-panel rounded-3xl p-6 sm:p-8 mb-8 flex flex-col md:flex-row gap-8 items-center justify-between">
-          <div className="flex-1 w-full">
-            <div className="flex justify-between items-end mb-3">
-              <div>
-                <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider block mb-1">Mastery Progress</span>
-                <span className="text-2xl font-bold text-foreground">{progress}%</span>
-              </div>
-              <span className="text-sm font-medium text-foreground bg-secondary px-3 py-1 rounded-full">
-                {completedSteps} / {totalSteps} steps
-              </span>
-            </div>
-            <div className="h-3 w-full bg-secondary/50 rounded-full overflow-hidden border border-border/50">
-              <div className="h-full bg-gradient-to-r from-primary to-accent-foreground transition-all duration-1000 ease-out relative" style={{ width: `${progress}%` }}>
-                <div className="absolute inset-0 bg-white/20" style={{ backgroundImage: 'linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent)' , backgroundSize: '1rem 1rem' }} />
-              </div>
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-2xl font-bold">Learning Path</h2>
+            {total === 0 ? (
+              <Button onClick={handleGenerateSteps} disabled={isGeneratingSteps} className="shadow-lg">
+                <Sparkles className="w-4 h-4 mr-2" /> {isGeneratingSteps ? "Generating AI Path..." : "Generate Path"}
+              </Button>
+            ) : (
+              <Button onClick={handleGenerateSteps} disabled={isGeneratingSteps} variant="outline" size="sm">
+                <RefreshCw className={`w-4 h-4 mr-2 ${isGeneratingSteps ? 'animate-spin' : ''}`} /> Regenerate
+              </Button>
+            )}
           </div>
 
-          <div className="w-full md:w-auto shrink-0 flex flex-col gap-3">
-            <button 
-              onClick={() => setIsQuizOpen(true)}
-              className="w-full md:w-auto px-8 py-3.5 bg-foreground text-background rounded-2xl font-semibold hover:bg-foreground/90 hover:shadow-lg transition-all flex items-center justify-center gap-2 group"
-            >
-              <Brain className="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
-              Take Quick Quiz
-            </button>
+          {total === 0 && !isGeneratingSteps && (
+            <div className="p-12 text-center border border-dashed rounded-3xl bg-card">
+              <div className="text-4xl mb-4">🗺️</div>
+              <h3 className="font-serif text-xl font-bold mb-2">No path defined yet</h3>
+              <p className="text-muted-foreground">Let AI generate a customized learning curriculum for you.</p>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {roadmap.steps?.map((step, idx) => (
+              <div 
+                key={step.id} 
+                className={`group flex gap-4 p-5 rounded-2xl border transition-all duration-300 ${
+                  step.completed ? 'bg-secondary/50 border-transparent opacity-80' : 'bg-card border-border hover:shadow-md'
+                }`}
+              >
+                <button 
+                  onClick={() => handleToggleStep(step.id, step.completed)}
+                  className="mt-1 flex-shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                >
+                  {step.completed ? <CheckCircle2 className="w-6 h-6 text-primary" /> : <Circle className="w-6 h-6" />}
+                </button>
+                <div className="flex-1">
+                  <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Step {idx + 1}</div>
+                  <h3 className={`font-bold text-lg mb-2 ${step.completed ? 'line-through text-muted-foreground' : ''}`}>
+                    {step.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm mb-3 leading-relaxed">{step.description}</p>
+                  
+                  {step.resources && (
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-lg">
+                      <ExternalLink className="w-3 h-3" /> {step.resources}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Steps List */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-serif font-semibold text-foreground px-2 flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-primary" /> Learning Journey
-          </h2>
-          
-          {totalSteps === 0 ? (
-            <div className="bg-card rounded-3xl border border-border p-12 text-center subtle-shadow mt-4">
-              <GraduationCap className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-              <h3 className="text-xl font-semibold text-foreground mb-2">No steps generated yet</h3>
-              <p className="text-muted-foreground mb-6">Let AI analyze this skill and create a customized learning path for you.</p>
-              <button 
-                onClick={() => generateSteps({ id })}
-                disabled={isGenerating}
-                className="bg-primary text-primary-foreground px-6 py-3 rounded-xl font-medium hover:bg-primary/90 transition-all flex items-center justify-center mx-auto gap-2 min-w-[200px]"
-              >
-                {isGenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : "Generate Steps"}
-              </button>
-            </div>
-          ) : (
-            <div className="bg-card rounded-3xl border border-border p-2 sm:p-4 subtle-shadow">
-              {sortedSteps.map((step, index) => (
-                <div 
-                  key={step.id} 
-                  className={cn(
-                    "group flex items-start gap-4 p-4 rounded-2xl transition-all duration-300",
-                    step.completed ? "bg-secondary/30 opacity-75" : "hover:bg-secondary/40"
-                  )}
-                >
-                  <button 
-                    onClick={() => updateStep({ id, stepId: step.id, data: { completed: !step.completed } })}
-                    className="mt-1 shrink-0 text-muted-foreground hover:text-primary transition-colors focus:outline-none"
-                  >
-                    {step.completed ? (
-                      <CheckCircle2 className="w-7 h-7 text-emerald-500 fill-emerald-100" />
-                    ) : (
-                      <Circle className="w-7 h-7" />
-                    )}
-                  </button>
-                  
-                  <div className="flex-1 pb-2 border-b border-border/50 group-last:border-0">
-                    <div className="flex items-center gap-3 mb-1">
-                      <span className="text-xs font-bold text-muted-foreground bg-secondary px-2 py-0.5 rounded uppercase">Step {index + 1}</span>
-                      <h3 className={cn("text-lg font-medium transition-all", step.completed ? "text-muted-foreground line-through decoration-1" : "text-foreground")}>
-                        {step.title}
-                      </h3>
-                    </div>
-                    {step.description && (
-                      <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                        {step.description}
-                      </p>
-                    )}
-                    {step.resources && (
-                      <div className="mt-3 text-sm">
-                        <span className="font-semibold text-foreground text-xs uppercase tracking-wide">Resources:</span>
-                        <p className="text-primary mt-1">{step.resources}</p>
+        <div className="space-y-6">
+          <div className="bg-card rounded-3xl p-6 border shadow-sm">
+            <h3 className="font-serif text-xl font-bold mb-4 flex items-center gap-2">
+              <BrainCircuit className="w-5 h-5 text-primary" /> Test Knowledge
+            </h3>
+            <p className="text-sm text-muted-foreground mb-6">Generate an AI quiz based on your curriculum to test your understanding.</p>
+            
+            {quizQuestions.length > 0 ? (
+              <div className="space-y-3">
+                <Button onClick={() => setQuizOpen(true)} className="w-full shadow-lg" size="lg">Take Quiz Now</Button>
+                <Button onClick={handleGenerateQuiz} disabled={isGeneratingQuiz} variant="outline" className="w-full">
+                  <RefreshCw className={`w-4 h-4 mr-2 ${isGeneratingQuiz ? 'animate-spin' : ''}`} /> Regenerate Questions
+                </Button>
+              </div>
+            ) : (
+              <Button onClick={handleGenerateQuiz} disabled={isGeneratingQuiz} className="w-full shadow-lg" size="lg">
+                <Sparkles className="w-4 h-4 mr-2" /> {isGeneratingQuiz ? "Creating Quiz..." : "Generate Quiz"}
+              </Button>
+            )}
+          </div>
+
+          {roadmap.quizAttempts && roadmap.quizAttempts.length > 0 && (
+            <div className="bg-card rounded-3xl p-6 border shadow-sm">
+              <h3 className="font-serif text-lg font-bold mb-4">Quiz History</h3>
+              <div className="space-y-3">
+                {roadmap.quizAttempts.map(a => {
+                  const pct = Math.round((a.score / a.total) * 100)
+                  return (
+                    <div key={a.id} className="flex items-center justify-between p-3 rounded-xl bg-secondary/50">
+                      <div>
+                        <div className="font-bold">{pct}% Score</div>
+                        <div className="text-xs text-muted-foreground">{new Date(a.takenAt).toLocaleDateString()}</div>
                       </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                      <div className="font-serif text-lg font-medium text-primary">
+                        {a.score}/{a.total}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       <QuizModal 
-        isOpen={isQuizOpen} 
-        onClose={() => setIsQuizOpen(false)} 
-        roadmapId={id} 
-        skillName={roadmap.skillName} 
+        open={quizOpen} 
+        onOpenChange={setQuizOpen} 
+        questions={quizQuestions} 
+        onComplete={handleQuizComplete} 
       />
     </div>
-  );
+  )
 }
