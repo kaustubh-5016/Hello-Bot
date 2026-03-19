@@ -96,6 +96,195 @@ export const RecordAttendanceBody = zod.object({
 });
 
 /**
+ * @summary Get all roadmaps
+ */
+export const GetRoadmapsResponseItem = zod.object({
+  id: zod.number(),
+  skillName: zod.string(),
+  description: zod.string().nullish(),
+  targetDate: zod.string().nullish(),
+  createdAt: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      roadmapId: zod.number(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      stepOrder: zod.number(),
+      completed: zod.boolean(),
+      resources: zod.string().nullish(),
+    }),
+  ),
+  quizAttempts: zod.array(
+    zod.object({
+      id: zod.number(),
+      roadmapId: zod.number(),
+      score: zod.number(),
+      total: zod.number(),
+      takenAt: zod.string(),
+    }),
+  ),
+});
+export const GetRoadmapsResponse = zod.array(GetRoadmapsResponseItem);
+
+/**
+ * @summary Create a new skill roadmap
+ */
+export const CreateRoadmapBody = zod.object({
+  skillName: zod.string(),
+  description: zod.string().optional(),
+  targetDate: zod.string().optional(),
+});
+
+/**
+ * @summary Get a single roadmap with steps
+ */
+export const GetRoadmapParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetRoadmapResponse = zod.object({
+  id: zod.number(),
+  skillName: zod.string(),
+  description: zod.string().nullish(),
+  targetDate: zod.string().nullish(),
+  createdAt: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      roadmapId: zod.number(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      stepOrder: zod.number(),
+      completed: zod.boolean(),
+      resources: zod.string().nullish(),
+    }),
+  ),
+  quizAttempts: zod.array(
+    zod.object({
+      id: zod.number(),
+      roadmapId: zod.number(),
+      score: zod.number(),
+      total: zod.number(),
+      takenAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete a roadmap
+ */
+export const DeleteRoadmapParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary AI-generate steps for a roadmap
+ */
+export const GenerateRoadmapParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GenerateRoadmapResponse = zod.object({
+  id: zod.number(),
+  skillName: zod.string(),
+  description: zod.string().nullish(),
+  targetDate: zod.string().nullish(),
+  createdAt: zod.string(),
+  steps: zod.array(
+    zod.object({
+      id: zod.number(),
+      roadmapId: zod.number(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      stepOrder: zod.number(),
+      completed: zod.boolean(),
+      resources: zod.string().nullish(),
+    }),
+  ),
+  quizAttempts: zod.array(
+    zod.object({
+      id: zod.number(),
+      roadmapId: zod.number(),
+      score: zod.number(),
+      total: zod.number(),
+      takenAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Update a roadmap step
+ */
+export const UpdateRoadmapStepParams = zod.object({
+  id: zod.coerce.number(),
+  stepId: zod.coerce.number(),
+});
+
+export const UpdateRoadmapStepBody = zod.object({
+  completed: zod.boolean().optional(),
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  resources: zod.string().optional(),
+});
+
+export const UpdateRoadmapStepResponse = zod.object({
+  id: zod.number(),
+  roadmapId: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  stepOrder: zod.number(),
+  completed: zod.boolean(),
+  resources: zod.string().nullish(),
+});
+
+/**
+ * @summary Get quiz questions for a roadmap
+ */
+export const GetQuizQuestionsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetQuizQuestionsResponseItem = zod.object({
+  id: zod.number(),
+  roadmapId: zod.number(),
+  question: zod.string(),
+  options: zod.array(zod.string()),
+  correctAnswer: zod.number(),
+  explanation: zod.string().nullish(),
+});
+export const GetQuizQuestionsResponse = zod.array(GetQuizQuestionsResponseItem);
+
+/**
+ * @summary AI-generate quiz questions for a roadmap
+ */
+export const GenerateQuizParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GenerateQuizResponseItem = zod.object({
+  id: zod.number(),
+  roadmapId: zod.number(),
+  question: zod.string(),
+  options: zod.array(zod.string()),
+  correctAnswer: zod.number(),
+  explanation: zod.string().nullish(),
+});
+export const GenerateQuizResponse = zod.array(GenerateQuizResponseItem);
+
+/**
+ * @summary Submit a quiz attempt
+ */
+export const SubmitQuizAttemptParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SubmitQuizAttemptBody = zod.object({
+  score: zod.number(),
+  total: zod.number(),
+});
+
+/**
  * @summary Get a daily motivational quote
  */
 export const GetMotivationResponse = zod.object({

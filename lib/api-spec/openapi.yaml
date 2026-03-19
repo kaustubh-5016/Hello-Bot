@@ -15,6 +15,8 @@ tags:
     description: Attendance operations
   - name: motivation
     description: Motivational quote operations
+  - name: roadmaps
+    description: Skill learning roadmap operations
 paths:
   /healthz:
     get:
@@ -146,6 +148,186 @@ paths:
               schema:
                 $ref: "#/components/schemas/Attendance"
 
+  /roadmaps:
+    get:
+      operationId: getRoadmaps
+      tags: [roadmaps]
+      summary: Get all roadmaps
+      responses:
+        "200":
+          description: List of roadmaps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Roadmap"
+    post:
+      operationId: createRoadmap
+      tags: [roadmaps]
+      summary: Create a new skill roadmap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoadmapInput"
+      responses:
+        "201":
+          description: Roadmap created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+
+  /roadmaps/{id}:
+    get:
+      operationId: getRoadmap
+      tags: [roadmaps]
+      summary: Get a single roadmap with steps
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Roadmap details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+    delete:
+      operationId: deleteRoadmap
+      tags: [roadmaps]
+      summary: Delete a roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Roadmap deleted
+
+  /roadmaps/{id}/generate:
+    post:
+      operationId: generateRoadmap
+      tags: [roadmaps]
+      summary: AI-generate steps for a roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Roadmap with generated steps
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+
+  /roadmaps/{id}/steps/{stepId}:
+    patch:
+      operationId: updateRoadmapStep
+      tags: [roadmaps]
+      summary: Update a roadmap step
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: stepId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStepInput"
+      responses:
+        "200":
+          description: Step updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoadmapStep"
+
+  /roadmaps/{id}/quiz:
+    get:
+      operationId: getQuizQuestions
+      tags: [roadmaps]
+      summary: Get quiz questions for a roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizQuestion"
+
+  /roadmaps/{id}/quiz/generate:
+    post:
+      operationId: generateQuiz
+      tags: [roadmaps]
+      summary: AI-generate quiz questions for a roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Generated quiz questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizQuestion"
+
+  /roadmaps/{id}/quiz/attempt:
+    post:
+      operationId: submitQuizAttempt
+      tags: [roadmaps]
+      summary: Submit a quiz attempt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitQuizInput"
+      responses:
+        "201":
+          description: Attempt recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizAttempt"
+
   /motivation:
     get:
       operationId: getMotivation
@@ -263,3 +445,134 @@ components:
         - quote
         - author
         - date
+
+    RoadmapStep:
+      type: object
+      properties:
+        id:
+          type: integer
+        roadmapId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        stepOrder:
+          type: integer
+        completed:
+          type: boolean
+        resources:
+          type: ["string", "null"]
+      required:
+        - id
+        - roadmapId
+        - title
+        - stepOrder
+        - completed
+
+    QuizQuestion:
+      type: object
+      properties:
+        id:
+          type: integer
+        roadmapId:
+          type: integer
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+        explanation:
+          type: ["string", "null"]
+      required:
+        - id
+        - roadmapId
+        - question
+        - options
+        - correctAnswer
+
+    QuizAttempt:
+      type: object
+      properties:
+        id:
+          type: integer
+        roadmapId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+        takenAt:
+          type: string
+      required:
+        - id
+        - roadmapId
+        - score
+        - total
+        - takenAt
+
+    Roadmap:
+      type: object
+      properties:
+        id:
+          type: integer
+        skillName:
+          type: string
+        description:
+          type: ["string", "null"]
+        targetDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapStep"
+        quizAttempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAttempt"
+      required:
+        - id
+        - skillName
+        - createdAt
+        - steps
+        - quizAttempts
+
+    CreateRoadmapInput:
+      type: object
+      properties:
+        skillName:
+          type: string
+        description:
+          type: string
+        targetDate:
+          type: string
+      required:
+        - skillName
+
+    UpdateStepInput:
+      type: object
+      properties:
+        completed:
+          type: boolean
+        title:
+          type: string
+        description:
+          type: string
+        resources:
+          type: string
+
+    SubmitQuizInput:
+      type: object
+      properties:
+        score:
+          type: integer
+        total:
+          type: integer
+      required:
+        - score
+        - total

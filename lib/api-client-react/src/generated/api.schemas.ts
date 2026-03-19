@@ -78,6 +78,66 @@ export interface MotivationalQuote {
   date: string;
 }
 
+export interface RoadmapStep {
+  id: number;
+  roadmapId: number;
+  title: string;
+  /** @nullable */
+  description?: string | null;
+  stepOrder: number;
+  completed: boolean;
+  /** @nullable */
+  resources?: string | null;
+}
+
+export interface QuizQuestion {
+  id: number;
+  roadmapId: number;
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  /** @nullable */
+  explanation?: string | null;
+}
+
+export interface QuizAttempt {
+  id: number;
+  roadmapId: number;
+  score: number;
+  total: number;
+  takenAt: string;
+}
+
+export interface Roadmap {
+  id: number;
+  skillName: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  targetDate?: string | null;
+  createdAt: string;
+  steps: RoadmapStep[];
+  quizAttempts: QuizAttempt[];
+}
+
+export interface CreateRoadmapInput {
+  skillName: string;
+  description?: string;
+  targetDate?: string;
+}
+
+export interface UpdateStepInput {
+  completed?: boolean;
+  title?: string;
+  description?: string;
+  resources?: string;
+}
+
+export interface SubmitQuizInput {
+  score: number;
+  total: number;
+}
+
 export type GetTasksParams = {
   /**
    * Date in YYYY-MM-DD format (defaults to today)

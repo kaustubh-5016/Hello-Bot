@@ -19,12 +19,19 @@ import type {
 import type {
   Attendance,
   CreateAttendanceInput,
+  CreateRoadmapInput,
   CreateTaskInput,
   GetAttendanceParams,
   GetTasksParams,
   HealthStatus,
   MotivationalQuote,
+  QuizAttempt,
+  QuizQuestion,
+  Roadmap,
+  RoadmapStep,
+  SubmitQuizInput,
   Task,
+  UpdateStepInput,
   UpdateTaskInput,
 } from "./api.schemas";
 
@@ -642,6 +649,768 @@ export const useRecordAttendance = <
   TContext
 > => {
   return useMutation(getRecordAttendanceMutationOptions(options));
+};
+
+/**
+ * @summary Get all roadmaps
+ */
+export const getGetRoadmapsUrl = () => {
+  return `/api/roadmaps`;
+};
+
+export const getRoadmaps = async (
+  options?: RequestInit,
+): Promise<Roadmap[]> => {
+  return customFetch<Roadmap[]>(getGetRoadmapsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoadmapsQueryKey = () => {
+  return [`/api/roadmaps`] as const;
+};
+
+export const getGetRoadmapsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRoadmaps>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmaps>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoadmapsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRoadmaps>>> = ({
+    signal,
+  }) => getRoadmaps({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmaps>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoadmapsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRoadmaps>>
+>;
+export type GetRoadmapsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all roadmaps
+ */
+
+export function useGetRoadmaps<
+  TData = Awaited<ReturnType<typeof getRoadmaps>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmaps>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoadmapsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new skill roadmap
+ */
+export const getCreateRoadmapUrl = () => {
+  return `/api/roadmaps`;
+};
+
+export const createRoadmap = async (
+  createRoadmapInput: CreateRoadmapInput,
+  options?: RequestInit,
+): Promise<Roadmap> => {
+  return customFetch<Roadmap>(getCreateRoadmapUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createRoadmapInput),
+  });
+};
+
+export const getCreateRoadmapMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRoadmap>>,
+    TError,
+    { data: BodyType<CreateRoadmapInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRoadmap>>,
+  TError,
+  { data: BodyType<CreateRoadmapInput> },
+  TContext
+> => {
+  const mutationKey = ["createRoadmap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRoadmap>>,
+    { data: BodyType<CreateRoadmapInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createRoadmap(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRoadmapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRoadmap>>
+>;
+export type CreateRoadmapMutationBody = BodyType<CreateRoadmapInput>;
+export type CreateRoadmapMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new skill roadmap
+ */
+export const useCreateRoadmap = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRoadmap>>,
+    TError,
+    { data: BodyType<CreateRoadmapInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createRoadmap>>,
+  TError,
+  { data: BodyType<CreateRoadmapInput> },
+  TContext
+> => {
+  return useMutation(getCreateRoadmapMutationOptions(options));
+};
+
+/**
+ * @summary Get a single roadmap with steps
+ */
+export const getGetRoadmapUrl = (id: number) => {
+  return `/api/roadmaps/${id}`;
+};
+
+export const getRoadmap = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Roadmap> => {
+  return customFetch<Roadmap>(getGetRoadmapUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoadmapQueryKey = (id: number) => {
+  return [`/api/roadmaps/${id}`] as const;
+};
+
+export const getGetRoadmapQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRoadmap>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRoadmap>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoadmapQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRoadmap>>> = ({
+    signal,
+  }) => getRoadmap(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmap>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoadmapQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRoadmap>>
+>;
+export type GetRoadmapQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a single roadmap with steps
+ */
+
+export function useGetRoadmap<
+  TData = Awaited<ReturnType<typeof getRoadmap>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRoadmap>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoadmapQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete a roadmap
+ */
+export const getDeleteRoadmapUrl = (id: number) => {
+  return `/api/roadmaps/${id}`;
+};
+
+export const deleteRoadmap = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteRoadmapUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteRoadmapMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRoadmap>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRoadmap>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteRoadmap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRoadmap>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteRoadmap(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteRoadmapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRoadmap>>
+>;
+
+export type DeleteRoadmapMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a roadmap
+ */
+export const useDeleteRoadmap = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRoadmap>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRoadmap>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteRoadmapMutationOptions(options));
+};
+
+/**
+ * @summary AI-generate steps for a roadmap
+ */
+export const getGenerateRoadmapUrl = (id: number) => {
+  return `/api/roadmaps/${id}/generate`;
+};
+
+export const generateRoadmap = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Roadmap> => {
+  return customFetch<Roadmap>(getGenerateRoadmapUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getGenerateRoadmapMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateRoadmap>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateRoadmap>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["generateRoadmap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateRoadmap>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return generateRoadmap(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateRoadmapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateRoadmap>>
+>;
+
+export type GenerateRoadmapMutationError = ErrorType<unknown>;
+
+/**
+ * @summary AI-generate steps for a roadmap
+ */
+export const useGenerateRoadmap = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateRoadmap>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateRoadmap>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getGenerateRoadmapMutationOptions(options));
+};
+
+/**
+ * @summary Update a roadmap step
+ */
+export const getUpdateRoadmapStepUrl = (id: number, stepId: number) => {
+  return `/api/roadmaps/${id}/steps/${stepId}`;
+};
+
+export const updateRoadmapStep = async (
+  id: number,
+  stepId: number,
+  updateStepInput: UpdateStepInput,
+  options?: RequestInit,
+): Promise<RoadmapStep> => {
+  return customFetch<RoadmapStep>(getUpdateRoadmapStepUrl(id, stepId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateStepInput),
+  });
+};
+
+export const getUpdateRoadmapStepMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRoadmapStep>>,
+    TError,
+    { id: number; stepId: number; data: BodyType<UpdateStepInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRoadmapStep>>,
+  TError,
+  { id: number; stepId: number; data: BodyType<UpdateStepInput> },
+  TContext
+> => {
+  const mutationKey = ["updateRoadmapStep"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRoadmapStep>>,
+    { id: number; stepId: number; data: BodyType<UpdateStepInput> }
+  > = (props) => {
+    const { id, stepId, data } = props ?? {};
+
+    return updateRoadmapStep(id, stepId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRoadmapStepMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRoadmapStep>>
+>;
+export type UpdateRoadmapStepMutationBody = BodyType<UpdateStepInput>;
+export type UpdateRoadmapStepMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a roadmap step
+ */
+export const useUpdateRoadmapStep = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRoadmapStep>>,
+    TError,
+    { id: number; stepId: number; data: BodyType<UpdateStepInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateRoadmapStep>>,
+  TError,
+  { id: number; stepId: number; data: BodyType<UpdateStepInput> },
+  TContext
+> => {
+  return useMutation(getUpdateRoadmapStepMutationOptions(options));
+};
+
+/**
+ * @summary Get quiz questions for a roadmap
+ */
+export const getGetQuizQuestionsUrl = (id: number) => {
+  return `/api/roadmaps/${id}/quiz`;
+};
+
+export const getQuizQuestions = async (
+  id: number,
+  options?: RequestInit,
+): Promise<QuizQuestion[]> => {
+  return customFetch<QuizQuestion[]>(getGetQuizQuestionsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetQuizQuestionsQueryKey = (id: number) => {
+  return [`/api/roadmaps/${id}/quiz`] as const;
+};
+
+export const getGetQuizQuestionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getQuizQuestions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getQuizQuestions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetQuizQuestionsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getQuizQuestions>>
+  > = ({ signal }) => getQuizQuestions(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getQuizQuestions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetQuizQuestionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getQuizQuestions>>
+>;
+export type GetQuizQuestionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get quiz questions for a roadmap
+ */
+
+export function useGetQuizQuestions<
+  TData = Awaited<ReturnType<typeof getQuizQuestions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getQuizQuestions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetQuizQuestionsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary AI-generate quiz questions for a roadmap
+ */
+export const getGenerateQuizUrl = (id: number) => {
+  return `/api/roadmaps/${id}/quiz/generate`;
+};
+
+export const generateQuiz = async (
+  id: number,
+  options?: RequestInit,
+): Promise<QuizQuestion[]> => {
+  return customFetch<QuizQuestion[]>(getGenerateQuizUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getGenerateQuizMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateQuiz>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateQuiz>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["generateQuiz"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateQuiz>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return generateQuiz(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateQuizMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateQuiz>>
+>;
+
+export type GenerateQuizMutationError = ErrorType<unknown>;
+
+/**
+ * @summary AI-generate quiz questions for a roadmap
+ */
+export const useGenerateQuiz = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateQuiz>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateQuiz>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getGenerateQuizMutationOptions(options));
+};
+
+/**
+ * @summary Submit a quiz attempt
+ */
+export const getSubmitQuizAttemptUrl = (id: number) => {
+  return `/api/roadmaps/${id}/quiz/attempt`;
+};
+
+export const submitQuizAttempt = async (
+  id: number,
+  submitQuizInput: SubmitQuizInput,
+  options?: RequestInit,
+): Promise<QuizAttempt> => {
+  return customFetch<QuizAttempt>(getSubmitQuizAttemptUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(submitQuizInput),
+  });
+};
+
+export const getSubmitQuizAttemptMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitQuizAttempt>>,
+    TError,
+    { id: number; data: BodyType<SubmitQuizInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitQuizAttempt>>,
+  TError,
+  { id: number; data: BodyType<SubmitQuizInput> },
+  TContext
+> => {
+  const mutationKey = ["submitQuizAttempt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitQuizAttempt>>,
+    { id: number; data: BodyType<SubmitQuizInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return submitQuizAttempt(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitQuizAttemptMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitQuizAttempt>>
+>;
+export type SubmitQuizAttemptMutationBody = BodyType<SubmitQuizInput>;
+export type SubmitQuizAttemptMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a quiz attempt
+ */
+export const useSubmitQuizAttempt = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitQuizAttempt>>,
+    TError,
+    { id: number; data: BodyType<SubmitQuizInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitQuizAttempt>>,
+  TError,
+  { id: number; data: BodyType<SubmitQuizInput> },
+  TContext
+> => {
+  return useMutation(getSubmitQuizAttemptMutationOptions(options));
 };
 
 /**
