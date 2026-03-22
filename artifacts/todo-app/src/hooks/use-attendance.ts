@@ -3,11 +3,11 @@ import {
   useGetAttendance as useOrvalGetAttendance,
   useRecordAttendance as useOrvalRecordAttendance 
 } from "@workspace/api-client-react";
-import { getTodayFormatted } from "@/lib/utils";
+import { getTodayStr } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export function useAttendance(date?: string) {
-  const queryDate = date || getTodayFormatted();
+  const queryDate = date || getTodayStr();
   return useOrvalGetAttendance({ date: queryDate });
 }
 

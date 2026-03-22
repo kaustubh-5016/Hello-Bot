@@ -17,7 +17,7 @@ export function useRoadmapsList() {
 }
 
 export function useRoadmapDetail(id: number) {
-  return useGetRoadmap(id, { query: { enabled: !!id } });
+  return useGetRoadmap(id, { query: { queryKey: getGetRoadmapQueryKey(id), enabled: !!id } });
 }
 
 export function useCreateNewRoadmap() {

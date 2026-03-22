@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-client-react";
 
 export function useQuizQuestions(roadmapId: number) {
-  return useGetQuizQuestions(roadmapId, { query: { enabled: !!roadmapId } });
+  return useGetQuizQuestions(roadmapId, { query: { queryKey: getGetQuizQuestionsQueryKey(roadmapId), enabled: !!roadmapId } });
 }
 
 export function useGenerateQuizQuestions() {

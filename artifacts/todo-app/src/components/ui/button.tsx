@@ -47,8 +47,6 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export type { ButtonProps }
-
 export function buttonVariants({ variant = "default", size = "default", className = "" }: { variant?: ButtonProps["variant"]; size?: ButtonProps["size"]; className?: string } = {}) {
   const variants: Record<string, string> = {
     default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/20",

@@ -1,9 +1,10 @@
-import { useGetMotivation as useOrvalGetMotivation } from "@workspace/api-client-react";
+import { useGetMotivation as useOrvalGetMotivation, getGetMotivationQueryKey } from "@workspace/api-client-react";
 
 export function useMotivation() {
   return useOrvalGetMotivation({
     query: {
-      staleTime: 1000 * 60 * 60 * 12, // Cache for 12 hours
+      queryKey: getGetMotivationQueryKey(),
+      staleTime: 1000 * 60 * 60 * 12,
       retry: 2,
     }
   });
